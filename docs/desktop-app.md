@@ -73,9 +73,14 @@ git push origin v0.1.0
 
 Matrix targets:
 
-- `macos-latest` → `aarch64-apple-darwin` and `x86_64-apple-darwin` DMGs
+- `macos-15` (arm64) → `aarch64-apple-darwin` DMG
+- `macos-15-intel` (x64) → `x86_64-apple-darwin` DMG
 - `ubuntu-22.04` → `.deb` and `.AppImage`
 - `windows-latest` → NSIS `.exe`
+
+> GitHub-hosted macOS runners can occasionally stay queued and cancel before acquisition during
+> capacity incidents. If only the macOS jobs fail with zero executed steps and an empty
+> `runner_name`, re-run the failed jobs. The Windows and Linux assets are unaffected.
 
 `tauri-apps/tauri-action` publishes every bundle to the GitHub Release for the tag. The workflow
 uses the default `GITHUB_TOKEN` and requires no secrets. Signed/notarized macOS and Windows builds
