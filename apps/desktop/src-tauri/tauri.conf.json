@@ -1,0 +1,36 @@
+{
+  "$schema": "https://schema.tauri.app/config/2",
+  "productName": "OpenPrint Studio",
+  "version": "0.1.0",
+  "identifier": "com.openprint.studio",
+  "build": {
+    "beforeDevCommand": "pnpm --dir ../web dev",
+    "devUrl": "http://localhost:3000",
+    "beforeBuildCommand": "pnpm --filter @openprint/web build:desktop",
+    "frontendDist": "../../web/out"
+  },
+  "app": {
+    "windows": [],
+    "security": {
+      "csp": null
+    }
+  },
+  "bundle": {
+    "active": true,
+    "targets": "all",
+    "category": "Utility",
+    "shortDescription": "Local-first Bluetooth thermal printing studio",
+    "longDescription": "Compose, preview and print receipts, images, PDFs and generative art on Bluetooth thermal printers. Everything runs locally with an embedded daemon.",
+    "copyright": "© 2026 OpenPrint contributors",
+    "icon": [
+      "icons/32x32.png",
+      "icons/128x128.png",
+      "icons/128x128@2x.png",
+      "icons/icon.icns",
+      "icons/icon.ico"
+    ],
+    "macOS": {
+      "minimumSystemVersion": "10.15"
+    }
+  }
+}

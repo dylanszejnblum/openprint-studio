@@ -1,0 +1,14 @@
+{
+  "name": "@openprint/desktop",
+  "version": "0.1.0",
+  "private": true,
+  "description": "OpenPrint Studio desktop app (Tauri) with the embedded local daemon",
+  "scripts": {
+    "dev": "tauri dev",
+    "build": "pnpm --filter @openprint/web build:desktop && tauri build",
+    "tauri": "tauri"
+  },
+  "devDependencies": {
+    "@tauri-apps/cli": "^2.13.1"
+  }
+}

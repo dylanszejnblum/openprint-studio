@@ -1,0 +1,114 @@
+name: Release desktop app
+
+on:
+  push:
+    tags:
+      - "v*"
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  build:
+    name: Build ${{ matrix.platform }} (${{ matrix.target || 'default' }})
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - platform: macos-latest
+            target: aarch64-apple-darwin
+            args: --target aarch64-apple-darwin --bundles dmg
+          - platform: macos-latest
+            target: x86_64-apple-darwin
+            args: --target x86_64-apple-darwin --bundles dmg
+          - platform: ubuntu-22.04
+            args: --bundles deb,appimage
+          - platform: windows-latest
+            args: --bundles nsis
+    runs-on: ${{ matrix.platform }}
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Install Linux dependencies
+        if: matrix.platform == 'ubuntu-22.04'
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y \
+            libwebkit2gtk-4.1-dev \
+            build-essential \
+            curl \
+            wget \
+            file \
+            libxdo-dev \
+            libssl-dev \
+            libayatana-appindicator3-dev \
+            librsvg2-dev \
+            libbluetooth-dev \
+            libdbus-1-dev \
+            pkg-config \
+            patchelf
+
+      - name: Setup pnpm
+        uses: pnpm/action-setup@v4
+        with:
+          version: 10
+
+      - name: Setup Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: pnpm
+
+      - name: Setup Rust
+        uses: dtolnay/rust-toolchain@stable
+
+      - name: Add Rust target
+        if: matrix.target
+        run: rustup target add ${{ matrix.target }}
+
+      - name: Cache Rust
+        uses: Swatinem/rust-cache@v2
+        with:
+          workspaces: ". -> target"
+
+      - name: Install frontend dependencies
+        run: pnpm install --frozen-lockfile
+
+      - name: Build and publish release
+        uses: tauri-apps/tauri-action@v0
+        env:
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        with:
+          projectPath: apps/desktop
+          tauriScript: pnpm tauri
+          tagName: v__VERSION__
+          releaseName: "OpenPrint Studio v__VERSION__"
+          releaseBody: |
+            ## OpenPrint Studio v__VERSION__
+
+            Desktop installers for Windows, macOS and Linux. The app bundles the local daemon and
+            works offline after install.
+
+            | Platform | Download |
+            | --- | --- |
+            | Windows 10/11 (x64) | `*-setup.exe` (NSIS installer) |
+            | macOS Apple Silicon | `*_aarch64.dmg` |
+            | macOS Intel | `*_x64.dmg` |
+            | Linux x64 | `.AppImage` or `.deb` |
+
+            First launch notes:
+            - **macOS:** the build is unsigned. Right-click the app → **Open**, or run
+              `xattr -cr "/Applications/OpenPrint Studio.app"`. Allow Bluetooth when prompted.
+            - **Windows:** if SmartScreen warns, choose **More info → Run anyway**; WebView2 is
+              installed automatically if missing.
+            - **Linux:** install with `sudo dpkg -i *.deb`, or `chmod +x *.AppImage` and run it.
+              BlueZ is required for Bluetooth.
+
+            Pairing: open **Devices → Local daemon → Pairing walkthrough**, press **Scan nearby**,
+            pick your printer, press **Connect selected printer**, then **Test print**.
+            Full guide: docs/pairing-walkthrough.md.
+          releaseDraft: false
+          prerelease: false
+          args: ${{ matrix.args }}

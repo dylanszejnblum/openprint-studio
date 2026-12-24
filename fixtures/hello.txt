@@ -1,0 +1,3 @@
+Hello OpenPrint!
+This is a small text fixture for rendering and estimation.
+Line three with some more words to test wrapping behavior.

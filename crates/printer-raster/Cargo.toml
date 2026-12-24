@@ -1,0 +1,10 @@
+[package]
+name = "printer-raster"
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+
+[dependencies]
+printer-protocol = { path = "../printer-protocol" }
+serde = { workspace = true }
+image = { workspace = true }

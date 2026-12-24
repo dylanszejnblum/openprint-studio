@@ -1,0 +1,207 @@
+@tailwind base;
+@tailwind components;
+@tailwind utilities;
+
+:root {
+  --bg: 0 0% 97%;
+  --surface: 0 0% 100%;
+  --surface-2: 240 5% 95%;
+  --fg: 240 10% 9%;
+  --muted: 240 4% 44%;
+  --border: 240 6% 88%;
+  --accent: 24 94% 48%;
+  --accent-fg: 0 0% 100%;
+  --success: 152 65% 34%;
+  --warning: 38 92% 40%;
+  --error: 0 72% 48%;
+  color-scheme: light;
+}
+
+[data-theme="dark"] {
+  --bg: 240 8% 6%;
+  --surface: 240 7% 8.5%;
+  --surface-2: 240 6% 12%;
+  --fg: 0 0% 95%;
+  --muted: 240 5% 61%;
+  --border: 240 6% 17%;
+  --accent: 24 95% 55%;
+  --accent-fg: 240 10% 6%;
+  --success: 152 60% 48%;
+  --warning: 38 92% 56%;
+  --error: 0 75% 62%;
+  color-scheme: dark;
+}
+
+* {
+  border-color: hsl(var(--border));
+}
+
+html,
+body {
+  height: 100%;
+  overscroll-behavior: none;
+}
+
+button,
+a,
+[role="button"],
+select,
+input[type="range"] {
+  touch-action: manipulation;
+  -webkit-tap-highlight-color: transparent;
+}
+
+body {
+  background-color: hsl(var(--bg));
+  color: hsl(var(--fg));
+  font-feature-settings: "cv02", "cv03", "cv04", "cv11";
+  -webkit-font-smoothing: antialiased;
+  text-rendering: optimizeLegibility;
+}
+
+::selection {
+  background: hsl(var(--accent) / 0.25);
+}
+
+/* Thin, theme-aware scrollbars */
+* {
+  scrollbar-width: thin;
+  scrollbar-color: hsl(var(--border)) transparent;
+}
+*::-webkit-scrollbar {
+  width: 8px;
+  height: 8px;
+}
+*::-webkit-scrollbar-thumb {
+  background: hsl(var(--border));
+  border-radius: 999px;
+}
+*::-webkit-scrollbar-track {
+  background: transparent;
+}
+
+/* Range slider */
+.app-slider {
+  outline: none;
+}
+.app-slider::-webkit-slider-thumb {
+  -webkit-appearance: none;
+  appearance: none;
+  width: 14px;
+  height: 14px;
+  border-radius: 999px;
+  background: hsl(var(--fg));
+  border: 2px solid hsl(var(--surface));
+  box-shadow: 0 0 0 1px hsl(var(--border));
+  cursor: pointer;
+}
+.app-slider::-moz-range-thumb {
+  width: 14px;
+  height: 14px;
+  border-radius: 999px;
+  background: hsl(var(--fg));
+  border: 2px solid hsl(var(--surface));
+  box-shadow: 0 0 0 1px hsl(var(--border));
+  cursor: pointer;
+}
+.app-slider:focus-visible::-webkit-slider-thumb {
+  box-shadow: 0 0 0 2px hsl(var(--accent) / 0.7);
+}
+
+/* Thermal paper preview surface */
+.paper-surface {
+  background-color: #fbfaf5;
+  background-image: radial-gradient(hsl(0 0% 0% / 0.035) 0.5px, transparent 0.5px);
+  background-size: 3px 3px;
+  box-shadow: 0 0 0 1px hsl(0 0% 0% / 0.06), 0 18px 40px -18px hsl(0 0% 0% / 0.35);
+}
+
+.paper-edge {
+  position: relative;
+}
+.paper-edge::after {
+  content: "";
+  position: absolute;
+  left: 0;
+  right: 0;
+  bottom: -6px;
+  height: 6px;
+  background: repeating-linear-gradient(-45deg, transparent 0 4px, hsl(0 0% 85%) 4px 6px);
+  opacity: 0.7;
+}
+
+.panel-scroll {
+  overflow-y: auto;
+  overscroll-behavior: contain;
+}
+
+.checker {
+  background-image: linear-gradient(45deg, hsl(var(--surface-2)) 25%, transparent 25%),
+    linear-gradient(-45deg, hsl(var(--surface-2)) 25%, transparent 25%),
+    linear-gradient(45deg, transparent 75%, hsl(var(--surface-2)) 75%),
+    linear-gradient(-45deg, transparent 75%, hsl(var(--surface-2)) 75%);
+  background-size: 12px 12px;
+  background-position: 0 0, 0 6px, 6px -6px, -6px 0px;
+}
+
+/* Drop target highlight */
+.drop-active {
+  border-color: hsl(var(--accent)) !important;
+  background: hsl(var(--accent) / 0.06) !important;
+}
+
+/* Shimmer-free short transition utility for toasts */
+@keyframes toast-in {
+  from {
+    opacity: 0;
+    transform: translateY(6px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+.toast-in {
+  animation: toast-in 140ms ease-out;
+}
+
+input[type="number"]::-webkit-inner-spin-button {
+  opacity: 0.4;
+}
+
+textarea {
+  font-variant-ligatures: none;
+}
+
+.thin-scroll {
+  scrollbar-width: thin;
+}
+
+/* Mobile ergonomics: 16px form fields prevent iOS focus zoom; sliders get larger touch thumbs. */
+@media (max-width: 767px) {
+  input:not([type="range"]):not([type="checkbox"]):not([type="radio"]),
+  select,
+  textarea {
+    font-size: 16px !important;
+  }
+  input:not([type="range"]):not([type="checkbox"]):not([type="radio"]),
+  select {
+    min-height: 40px;
+  }
+  textarea {
+    min-height: 76px;
+  }
+  .app-slider {
+    height: 8px;
+    margin-top: 10px;
+    margin-bottom: 10px;
+  }
+  .app-slider::-webkit-slider-thumb {
+    width: 20px;
+    height: 20px;
+  }
+  .app-slider::-moz-range-thumb {
+    width: 20px;
+    height: 20px;
+  }
+}

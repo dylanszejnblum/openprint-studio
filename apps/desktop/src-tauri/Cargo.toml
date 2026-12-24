@@ -1,0 +1,20 @@
+[package]
+name = "openprint-desktop"
+version = "0.1.0"
+edition = "2021"
+description = "OpenPrint Studio desktop shell with the embedded local daemon"
+license = "MIT"
+
+[lib]
+name = "openprint_desktop_lib"
+crate-type = ["staticlib", "cdylib", "rlib"]
+
+[build-dependencies]
+tauri-build = { version = "2", features = [] }
+
+[dependencies]
+tauri = { version = "2", features = [] }
+serde = { workspace = true }
+serde_json = { workspace = true }
+openprint-daemon = { path = "../../daemon" }
+printer-core = { path = "../../../crates/printer-core" }

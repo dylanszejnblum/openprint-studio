@@ -1,0 +1,31 @@
+{
+  "name": "openprint",
+  "version": "0.1.0",
+  "private": true,
+  "description": "OpenPrint Studio — universal local-first Bluetooth thermal printing platform",
+  "packageManager": "pnpm@10.12.1",
+  "scripts": {
+    "dev": "pnpm --filter @openprint/web dev",
+    "desktop": "pnpm --filter @openprint/desktop dev",
+    "desktop:build": "pnpm --filter @openprint/desktop build",
+    "tauri": "pnpm --filter @openprint/desktop exec tauri",
+    "build": "pnpm --filter @openprint/web build",
+    "start": "pnpm --filter @openprint/web start",
+    "test": "pnpm -r --filter './packages/*' test",
+    "typecheck": "pnpm -r --filter './packages/*' typecheck && pnpm --filter @openprint/web typecheck",
+    "rust:build": "cargo build --workspace",
+    "rust:test": "cargo test --workspace",
+    "daemon": "cargo run -p openprint-daemon --",
+    "cli": "cargo run -p openprint-cli --",
+    "mcp": "cargo run -p openprint-mcp --",
+    "e2e": "pnpm --filter @openprint/e2e test"
+  },
+  "devDependencies": {
+    "@types/node": "^22.10.2",
+    "typescript": "^5.7.2",
+    "vitest": "^2.1.8"
+  },
+  "engines": {
+    "node": ">=20"
+  }
+}

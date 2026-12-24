@@ -1,0 +1,7 @@
+{
+  "service": "openprint",
+  "version": "0.1.0",
+  "protocols": ["mxw01", "cat-51-78"],
+  "local": true,
+  "limits": { "maxPages": 50, "maxPaperMm": 2000 }
+}

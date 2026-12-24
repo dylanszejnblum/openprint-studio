@@ -1,0 +1,38 @@
+[package]
+name = "openprint-mcp"
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+
+[lib]
+name = "openprint_mcp"
+path = "src/lib.rs"
+
+[[bin]]
+name = "openprint-mcp"
+path = "src/main.rs"
+
+[dependencies]
+printer-protocol = { path = "../../crates/printer-protocol" }
+printer-raster = { path = "../../crates/printer-raster" }
+printer-transport = { path = "../../crates/printer-transport" }
+printer-core = { path = "../../crates/printer-core" }
+tokio = { workspace = true }
+serde = { workspace = true }
+serde_json = { workspace = true }
+clap = { workspace = true }
+anyhow = { workspace = true }
+base64 = { workspace = true }
+reqwest = { workspace = true }
+url = { workspace = true }
+uuid = { workspace = true }
+tracing = { workspace = true }
+tracing-subscriber = { workspace = true }
+axum = { workspace = true }
+subtle = { workspace = true }
+sha2 = { workspace = true }
+
+[dev-dependencies]
+tempfile = { workspace = true }
+tower = { workspace = true }
+http-body-util = "0.1"

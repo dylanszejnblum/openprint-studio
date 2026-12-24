@@ -1,0 +1,23 @@
+node_modules/
+.next/
+out/
+dist/
+target/
+.turbo/
+coverage/
+playwright-report/
+test-results/
+*.tsbuildinfo
+.DS_Store
+.env
+.env.*
+.openprint/
+.daemon-token
+*.log
+
+# Tauri
+apps/desktop/src-tauri/gen/schemas/
+apps/desktop/src-tauri/target/
+*.pem
+*.key
+*.p12
