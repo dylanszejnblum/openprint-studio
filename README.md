@@ -1,5 +1,5 @@
 <p align="center">
-  <img src="docs/banner.png" alt="OpenPrint Studio — local-first Bluetooth thermal printing" width="100%">
+  <img src="docs/openprint-banner.png" alt="OpenPrint Studio — local-first Bluetooth thermal printing" width="100%">
 </p>
 
 # OpenPrint Studio
