@@ -1,3 +1,7 @@
+<p align="center">
+  <img src="docs/banner.png" alt="OpenPrint Studio — local-first Bluetooth thermal printing" width="100%">
+</p>
+
 # OpenPrint Studio
 
 **Local-first Bluetooth thermal printing.** Turn an inexpensive pocket thermal printer (C9, MXW01,
