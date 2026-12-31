@@ -2,11 +2,15 @@ name: CI
 
 on:
   push:
-    branches: [main]
+    branches: [main, develop]
   pull_request:
 
 permissions:
   contents: read
+
+concurrency:
+  group: ci-${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
 
 jobs:
   test:
@@ -43,3 +47,37 @@ jobs:
 
       - name: Build web app (static export)
         run: pnpm --filter @openprint/web build:desktop
+
+      - name: Check desktop crate
+        run: cargo check -p openprint-desktop
+
+  windows:
+    name: Windows build and tests
+    runs-on: windows-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: pnpm/action-setup@v4
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: pnpm
+
+      - uses: dtolnay/rust-toolchain@stable
+
+      - uses: Swatinem/rust-cache@v2
+        with:
+          workspaces: ". -> target"
+
+      - name: Install frontend dependencies
+        run: pnpm install --frozen-lockfile
+
+      - name: Rust tests (Windows BLE/WinRT compilation and daemon)
+        run: cargo test --workspace --exclude openprint-desktop
+
+      - name: Build web app (static export)
+        run: pnpm --filter @openprint/web build:desktop
+
+      - name: Check desktop shell (Tauri/WebView2)
+        run: cargo check -p openprint-desktop

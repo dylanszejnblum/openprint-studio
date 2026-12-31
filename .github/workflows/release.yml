@@ -10,8 +10,47 @@ permissions:
   contents: write
 
 jobs:
+  verify:
+    name: Verify release metadata
+    runs-on: ubuntu-22.04
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Check version fields are synchronized
+        shell: bash
+        run: |
+          node - <<'NODE'
+          const fs = require('fs');
+          const readJson = (p) => JSON.parse(fs.readFileSync(p, 'utf8'));
+          const root = readJson('package.json').version;
+          const web = readJson('apps/web/package.json').version;
+          const tauri = readJson('apps/desktop/src-tauri/tauri.conf.json').version;
+          const cargo = fs.readFileSync('Cargo.toml', 'utf8').match(/^version = "([^"]+)"/m)?.[1];
+          const desktopCargo = fs.readFileSync('apps/desktop/src-tauri/Cargo.toml', 'utf8').match(/^version = "([^"]+)"/m)?.[1];
+          const versions = { root, web, tauri, cargo, desktopCargo };
+          const unique = new Set(Object.values(versions));
+          console.log(JSON.stringify(versions));
+          if (unique.size !== 1 || !root) {
+            console.error('Version fields are out of sync', versions);
+            process.exit(1);
+          }
+          NODE
+
+      - name: Check tag matches app version
+        if: startsWith(github.ref, 'refs/tags/v')
+        shell: bash
+        run: |
+          tag="${GITHUB_REF_NAME#v}"
+          version=$(node -p "require('./apps/desktop/src-tauri/tauri.conf.json').version")
+          echo "tag=$tag tauri=$version"
+          if [ "$tag" != "$version" ]; then
+            echo "::error::Tag v$tag does not match app version $version"
+            exit 1
+          fi
+
   build:
     name: Build ${{ matrix.platform }} (${{ matrix.target || 'default' }})
+    needs: verify
     strategy:
       fail-fast: false
       matrix:
@@ -96,11 +135,21 @@ jobs:
             | macOS Intel | `*_x64.dmg` |
             | Linux x64 | `.AppImage` or `.deb` |
 
+            Highlights in this release:
+            - Reliable Windows Bluetooth LE connections: longer scan windows, automatic retries for
+              the first GATT connection, discovery/subscription retries, and write-with-response
+              fallback when a characteristic requires it.
+            - Printer profiles are auto-detected from the advertised name/services; explicit
+              profile selections still take precedence. Fixes wrong-protocol jobs on fresh installs.
+            - Longer BLE scans (up to 8 s when connecting, 6 s default for scans) with clearer
+              Windows permission/pairing guidance.
+
             First launch notes:
             - **macOS:** the build is unsigned. Right-click the app → **Open**, or run
               `xattr -cr "/Applications/OpenPrint Studio.app"`. Allow Bluetooth when prompted.
             - **Windows:** if SmartScreen warns, choose **More info → Run anyway**; WebView2 is
-              installed automatically if missing.
+              installed automatically if missing. Turn Bluetooth on; if the printer does not appear
+              or connect, pair it in **Settings → Bluetooth & devices → Add device → Bluetooth**.
             - **Linux:** install with `sudo dpkg -i *.deb`, or `chmod +x *.AppImage` and run it.
               BlueZ is required for Bluetooth.
 
