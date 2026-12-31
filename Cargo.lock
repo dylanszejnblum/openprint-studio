@@ -2922,7 +2922,7 @@ checksum = "384b8ab6d37215f3c5301a95a4accb5d64aa607f1fcb26a11b5303878451b4fe"
 
 [[package]]
 name = "openprint-cli"
-version = "0.1.0"
+version = "0.2.0"
 dependencies = [
  "anyhow",
  "base64 0.22.1",
@@ -2947,7 +2947,7 @@ dependencies = [
 
 [[package]]
 name = "openprint-daemon"
-version = "0.1.0"
+version = "0.2.0"
 dependencies = [
  "anyhow",
  "axum",
@@ -2981,7 +2981,7 @@ dependencies = [
 
 [[package]]
 name = "openprint-desktop"
-version = "0.1.0"
+version = "0.2.0"
 dependencies = [
  "openprint-daemon",
  "printer-core",
@@ -2993,7 +2993,7 @@ dependencies = [
 
 [[package]]
 name = "openprint-mcp"
-version = "0.1.0"
+version = "0.2.0"
 dependencies = [
  "anyhow",
  "axum",
@@ -3224,7 +3224,7 @@ checksum = "925383efa346730478fb4838dbe9137d2a47675ad789c546d150a6e1dd4ab31c"
 
 [[package]]
 name = "printer-core"
-version = "0.1.0"
+version = "0.2.0"
 dependencies = [
  "async-trait",
  "base64 0.22.1",
@@ -3260,7 +3260,7 @@ dependencies = [
 
 [[package]]
 name = "printer-protocol"
-version = "0.1.0"
+version = "0.2.0"
 dependencies = [
  "serde",
  "serde_json",
@@ -3268,7 +3268,7 @@ dependencies = [
 
 [[package]]
 name = "printer-raster"
-version = "0.1.0"
+version = "0.2.0"
 dependencies = [
  "image",
  "printer-protocol",
@@ -3277,7 +3277,7 @@ dependencies = [
 
 [[package]]
 name = "printer-transport"
-version = "0.1.0"
+version = "0.2.0"
 dependencies = [
  "async-trait",
  "btleplug",
