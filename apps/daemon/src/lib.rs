@@ -655,8 +655,19 @@ async fn submit_response(
 // Handlers
 // ---------------------------------------------------------------------------
 
-async fn devices(State(state): State<Arc<AppState>>) -> Result<Json<Value>, ApiError> {
-    let devices = state.service.scan(2000).await?;
+#[derive(Debug, Deserialize)]
+struct DevicesQuery {
+    #[serde(default)]
+    timeout_ms: Option<u64>,
+}
+
+async fn devices(
+    State(state): State<Arc<AppState>>,
+    Query(query): Query<DevicesQuery>,
+) -> Result<Json<Value>, ApiError> {
+    // 6 s default: Windows BLE discovery is noticeably slower than CoreBluetooth.
+    let timeout_ms = query.timeout_ms.unwrap_or(6000).clamp(500, 15_000);
+    let devices = state.service.scan(timeout_ms).await?;
     Ok(Json(json!({"devices": devices})))
 }
 
