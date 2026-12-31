@@ -55,7 +55,7 @@ async fn emulator_cat_roundtrip_reconstructs_bitmap() {
     opts.rle = Some(true);
     let job = encode_cat_job(&bmp, &profile, &opts).unwrap();
     let mut emu = EmulatorTransport::new();
-    let info = emu.connect(None, &profile).await.unwrap();
+    let info = emu.connect(None, &profile, true).await.unwrap();
     assert!(info.simulated);
     assert_eq!(emu.kind(), "emulator");
     run_job(&mut emu, &job, &profile).await;
@@ -74,7 +74,7 @@ async fn emulator_mxw01_roundtrip_reconstructs() {
     let bmp = bitmap384(3, &[(0, 0), (383, 2), (42, 1)]);
     let job = encode_mxw01_job(&bmp, &profile, &EncodeOptions::default()).unwrap();
     let mut emu = EmulatorTransport::new();
-    let info = emu.connect(None, &profile).await.unwrap();
+    let info = emu.connect(None, &profile, true).await.unwrap();
     assert!(info.simulated);
     let mut rx = emu.subscribe();
     for step in &job.steps {
@@ -115,7 +115,7 @@ async fn emulator_mxw01_roundtrip_reconstructs() {
 async fn emulator_handles_mxw01_status_and_ack() {
     let profile = get_profile("c9-mxw01").unwrap();
     let mut emu = EmulatorTransport::new();
-    emu.connect(None, &profile).await.unwrap();
+    emu.connect(None, &profile, true).await.unwrap();
     let mut rx = emu.subscribe();
     emu.write(Channel::Control, &mxw_frame(mxw_cmd::STATUS, &[0x00])).await.unwrap();
     let n = tokio::time::timeout(std::time::Duration::from_millis(500), rx.recv()).await.unwrap().unwrap();
@@ -139,7 +139,7 @@ async fn emulator_handles_mxw01_status_and_ack() {
 async fn emulator_paper_out_refuses_start() {
     let profile = get_profile("c9-mxw01").unwrap();
     let mut emu = EmulatorTransport::new();
-    emu.connect(None, &profile).await.unwrap();
+    emu.connect(None, &profile, true).await.unwrap();
     emu.simulate_paper_out(true);
     let mut rx = emu.subscribe();
     emu.write(Channel::Control, &mxw_frame(mxw_cmd::STATUS, &[0x00])).await.unwrap();
@@ -159,7 +159,7 @@ async fn emulator_paper_out_refuses_start() {
 async fn emulator_simulated_failures_and_disconnect() {
     let profile = get_profile("gb01").unwrap();
     let mut emu = EmulatorTransport::new();
-    emu.connect(None, &profile).await.unwrap();
+    emu.connect(None, &profile, true).await.unwrap();
     emu.set_fail_every(Some(1));
     let err = emu.write(Channel::Control, &cat_frame(cat_cmd::STATE, &[0], 0)).await.unwrap_err();
     assert!(err.contains("Simulated write failure"));
@@ -195,7 +195,7 @@ async fn mock_transport_records_writes_and_flow_control() {
 
     let err = mock.write(Channel::Control, &[1, 2, 3]).await.unwrap_err();
     assert!(err.contains("not connected"));
-    mock.connect(None, &profile).await.unwrap();
+    mock.connect(None, &profile, true).await.unwrap();
     mock.write(Channel::Control, &[1, 2, 3]).await.unwrap();
     mock.write(Channel::Data, &[4, 5]).await.unwrap();
     let writes = mock.writes();
@@ -213,7 +213,7 @@ async fn emulator_supports_scan_and_reconstructed_gray4() {
     let devices = emu.scan(100).await.unwrap();
     assert_eq!(devices.len(), 1);
     assert!(devices[0].simulated);
-    emu.connect(Some("emulator"), &profile).await.unwrap();
+    emu.connect(Some("emulator"), &profile, true).await.unwrap();
     // 4-bit gray mode 2, 2 rows padded to 90 rows.
     let rows = 2u16;
     let start = mxw_frame(mxw_cmd::START, &[rows as u8, (rows >> 8) as u8, 0x30, 0x02]);

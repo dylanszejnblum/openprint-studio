@@ -107,7 +107,12 @@ impl Transport for BleTransport {
         Ok(out)
     }
 
-    async fn connect(&mut self, selector: Option<&str>, profile: &PrinterProfile) -> TransportResult<DeviceInfo> {
+    async fn connect(
+        &mut self,
+        selector: Option<&str>,
+        profile: &PrinterProfile,
+        auto_resolve: bool,
+    ) -> TransportResult<DeviceInfo> {
         let (_manager, adapter) = Self::adapter().await?;
         adapter
             .start_scan(ScanFilter::default())
@@ -147,7 +152,7 @@ impl Transport for BleTransport {
                 l == printer_protocol::uuid_ae30() || l == printer_protocol::uuid_af30()
             });
             if name_matches || (selector.is_none() && (profile_match || service_match)) {
-                let chosen_profile = if name_matches || profile_match { resolved } else { profile.clone() };
+                let chosen_profile = if auto_resolve { resolved } else { profile.clone() };
                 chosen = Some((p, info, chosen_profile));
                 break;
             }
@@ -258,5 +263,9 @@ impl Transport for BleTransport {
 
     fn device_info(&self) -> Option<DeviceInfo> {
         self.device.clone()
+    }
+
+    fn active_profile(&self) -> Option<PrinterProfile> {
+        self.profile.clone()
     }
 }

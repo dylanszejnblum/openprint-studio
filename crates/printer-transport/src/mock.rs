@@ -83,7 +83,12 @@ impl Transport for MockTransport {
         }])
     }
 
-    async fn connect(&mut self, selector: Option<&str>, profile: &PrinterProfile) -> TransportResult<DeviceInfo> {
+    async fn connect(
+        &mut self,
+        selector: Option<&str>,
+        profile: &PrinterProfile,
+        _auto_resolve: bool,
+    ) -> TransportResult<DeviceInfo> {
         let info = DeviceInfo {
             id: selector.unwrap_or("mock").to_string(),
             name: Some("Mock Transport".into()),

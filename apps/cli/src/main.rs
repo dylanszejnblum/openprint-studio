@@ -459,6 +459,7 @@ fn make_service(cli: &Cli) -> Result<(PrinterService, PathBuf), CliFailure> {
         config.default_profile = profile.clone();
     }
     let service = PrinterService::new(config, Some(path.clone()), None);
+    service.set_forced_profile(cli.profile.clone());
     Ok((service, path))
 }
 
