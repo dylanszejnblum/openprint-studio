@@ -269,6 +269,14 @@ cargo build --release -p openprint-cli
 Hardware verification is documented in [docs/hardware-testing.md](docs/hardware-testing.md). Never
 mark a unit verified without printing and inspecting paper.
 
+## Contributing and releases
+
+Work happens on short-lived branches (`feature/*`, `fix/*`, `chore/*`) cut from `develop`; each
+branch opens a PR back into `develop`. `main` only receives release PRs from `develop`, and pushing
+a `vX.Y.Z` tag on `main` runs `.github/workflows/release.yml` to publish installers for macOS,
+Linux and Windows. CI runs on `main`, `develop` and every PR, including a Windows job that compiles
+and tests the WinRT BLE transport and desktop shell. See [CONTRIBUTING.md](CONTRIBUTING.md).
+
 ---
 
 ## Documentation
