@@ -36,7 +36,7 @@ struct Cli {
 enum Commands {
     /// Scan for nearby BLE printers (and the simulated emulator).
     Scan {
-        #[arg(long, default_value_t = 2000)]
+        #[arg(long, default_value_t = 6000)]
         timeout_ms: u64,
     },
     /// Connect to a printer by device selector and remember it.
@@ -459,6 +459,7 @@ fn make_service(cli: &Cli) -> Result<(PrinterService, PathBuf), CliFailure> {
         config.default_profile = profile.clone();
     }
     let service = PrinterService::new(config, Some(path.clone()), None);
+    service.set_forced_profile(cli.profile.clone());
     Ok((service, path))
 }
 

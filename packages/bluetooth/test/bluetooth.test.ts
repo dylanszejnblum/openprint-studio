@@ -6,6 +6,8 @@ import {
   PrinterClient,
   PrinterError,
   generateTestPattern,
+  writeToCharacteristic,
+  type BtCharacteristic,
   type QueueJob,
 } from "../src";
 
@@ -265,5 +267,44 @@ describe("print queue", () => {
     });
     await second.load();
     expect(second.list()).toHaveLength(1);
+  });
+});
+
+describe("web bluetooth write mode selection", () => {
+  function fakeCharacteristic(properties: BtCharacteristic["properties"], calls: string[]): BtCharacteristic {
+    return Object.assign(new EventTarget(), {
+      uuid: "0000ae01-0000-1000-8000-00805f9b34fb",
+      properties,
+      writeValueWithoutResponse: async () => {
+        calls.push("without");
+      },
+      writeValueWithResponse: async () => {
+        calls.push("with");
+      },
+      writeValue: async () => {
+        calls.push("generic");
+      },
+    }) as BtCharacteristic;
+  }
+
+  it("uses write-with-response when only write is supported", async () => {
+    const calls: string[] = [];
+    const char = fakeCharacteristic({ write: true }, calls);
+    await writeToCharacteristic(char, new Uint8Array([1, 2, 3]));
+    expect(calls).toEqual(["with"]);
+  });
+
+  it("prefers write-without-response when supported", async () => {
+    const calls: string[] = [];
+    const char = fakeCharacteristic({ write: true, writeWithoutResponse: true }, calls);
+    await writeToCharacteristic(char, new Uint8Array([1]));
+    expect(calls).toEqual(["without"]);
+  });
+
+  it("rejects characteristics with no write support", async () => {
+    const calls: string[] = [];
+    const char = fakeCharacteristic({ read: true }, calls);
+    await expect(writeToCharacteristic(char, new Uint8Array([1]))).resolves.toBeUndefined();
+    expect(calls).toEqual(["generic"]);
   });
 });

@@ -183,6 +183,8 @@ export class DaemonBackend {
   private activeDaemonJobId: string | null = null;
   private cancelRequested = false;
   private lastSelector: string | null = null;
+  /** Profile chosen explicitly by the user (UI select); `null` lets the daemon auto-resolve. */
+  private explicitProfile: PrinterProfile | null = null;
 
   constructor(private readonly options: DaemonBackendOptions) {
     this.state = initialState(options.getProfile());
@@ -307,11 +309,19 @@ export class DaemonBackend {
     }
   }
 
-  /** Scan nearby BLE peripherals through the daemon (`GET /v1/devices`, ~2 s). */
-  async scanDevices(): Promise<DaemonDevice[]> {
-    const result = await this.request<{ devices?: DaemonDevice[] }>("/v1/devices", undefined, 15_000);
+  /** Scan nearby BLE peripherals through the daemon (`GET /v1/devices?timeout_ms=...`). */
+  async scanDevices(timeoutMs = 8000): Promise<DaemonDevice[]> {
+    const scanMs = Math.min(Math.max(Math.round(timeoutMs), 500), 15_000);
+    const result = await this.request<{ devices?: DaemonDevice[] }>(
+      `/v1/devices?timeout_ms=${scanMs}`,
+      undefined,
+      scanMs + 12_000,
+    );
     const devices = Array.isArray(result?.devices) ? result.devices : [];
-    this.log({ direction: "info", message: `Daemon scan found ${devices.length} device(s)` });
+    this.log({
+      direction: "info",
+      message: `Daemon scan (${Math.round(scanMs / 1000)}s) found ${devices.length} device(s)`,
+    });
     return devices;
   }
 
@@ -320,49 +330,49 @@ export class DaemonBackend {
    * When `profile` is omitted, the daemon's own configured profile is adopted (for SC03h that is
    * `generic-cat`); pass a profile only when the user explicitly chose one in the UI.
    */
-  async connectDaemon(profile?: PrinterProfile, selector?: string | null, attempts = 2): Promise<void> {
+  async connectDaemon(profile?: PrinterProfile, selector?: string | null, attempts = 3): Promise<void> {
     const chosenSelector = selector?.trim() ? selector.trim() : null;
     if (chosenSelector) this.lastSelector = chosenSelector;
+    if (profile) this.explicitProfile = profile;
     // Keep polling even if the initial connection attempt fails, so the UI reflects a printer
     // that is powered on or connected later (e.g. by an external retry or the CLI).
     this.startPolling();
     this.patch({ connection: "connecting", lastError: null });
     this.log({ direction: "info", message: "Connecting via local daemon…" });
 
-    let targetProfile = profile;
-    if (!targetProfile) {
-      try {
-        const status = await this.request<DaemonStatusPayload>("/v1/printer/status", undefined, 5000);
-        const fromDaemon = status.profile_id ? PROFILES.find((p) => p.id === status.profile_id) : undefined;
-        if (fromDaemon) {
-          targetProfile = fromDaemon;
-          this.patch({ profile: fromDaemon });
-          this.options.onProfile?.(fromDaemon);
-        }
-        // Already connected (for example after a page reload): reuse the live BLE session
-        // instead of running another scan/connect against a device that is already held.
-        if (status.connected) {
-          await this.refreshStatus();
-          const name = this.state.device?.name ?? "printer";
-          this.log({ direction: "info", message: `Attached to existing daemon connection: ${name}` });
-          return;
-        }
-      } catch {
-        /* daemon unreachable; the connect attempt below reports the actionable error */
+    try {
+      const status = await this.request<DaemonStatusPayload>("/v1/printer/status", undefined, 5000);
+      const fromDaemon = status.profile_id ? PROFILES.find((p) => p.id === status.profile_id) : undefined;
+      if (fromDaemon) {
+        this.patch({ profile: fromDaemon });
+        this.options.onProfile?.(fromDaemon);
       }
+      // Already connected (for example after a page reload): reuse the live BLE session
+      // instead of running another scan/connect against a device that is already held.
+      if (status.connected) {
+        await this.refreshStatus();
+        const name = this.state.device?.name ?? "printer";
+        this.log({ direction: "info", message: `Attached to existing daemon connection: ${name}` });
+        return;
+      }
+    } catch {
+      /* daemon unreachable; the connect attempt below reports the actionable error */
     }
-    const effectiveProfile = targetProfile ?? this.options.getProfile();
+    // Only send a profile when the user explicitly chose one; otherwise the daemon resolves the
+    // profile from the connected device's advertised name/services (and we adopt it afterwards).
+    const requestedProfile = this.explicitProfile ?? profile ?? null;
+    const effectiveProfile = requestedProfile ?? this.options.getProfile();
 
     let lastError: DaemonError | null = null;
     for (let attempt = 0; attempt < attempts; attempt++) {
       try {
         const body: Record<string, unknown> = {};
         if (chosenSelector ?? this.lastSelector) body.device = chosenSelector ?? this.lastSelector;
-        if (PROFILES.some((p) => p.id === effectiveProfile.id)) body.profile = effectiveProfile.id;
+        if (requestedProfile) body.profile = requestedProfile.id;
         await this.request<{ connected: boolean; device?: unknown }>(
           "/v1/printer/connect",
           { method: "POST", body: JSON.stringify(body) },
-          30_000,
+          60_000,
         );
         try {
           const info = await this.request<DaemonInfoPayload>("/v1/printer/info");
@@ -458,7 +468,7 @@ export class DaemonBackend {
   }
 
   async reconnect(attempts = 2): Promise<void> {
-    await this.connectDaemon(this.options.getProfile(), this.lastSelector, attempts);
+    await this.connectDaemon(this.explicitProfile ?? undefined, this.lastSelector, attempts);
   }
 
   async feed(lines = 5): Promise<{ rows: number; supported: boolean }> {

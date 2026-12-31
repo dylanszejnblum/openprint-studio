@@ -238,6 +238,8 @@ struct Inner {
     prepared: Mutex<HashMap<Uuid, PreparedJob>>,
     worker_started: AtomicBool,
     notify: Notify,
+    /// Explicit profile override (e.g. CLI `--profile`) that wins over device auto-resolution.
+    forced_profile: RwLock<Option<String>>,
 }
 
 #[derive(Clone)]
@@ -256,6 +258,22 @@ fn default_profile_for(config: &Config) -> PrinterProfile {
     get_profile(&config.default_profile).unwrap_or_else(|_| get_profile(DEFAULT_PROFILE_ID).unwrap())
 }
 
+/// Explicit profile (UI/API/CLI `--profile`) wins; otherwise use the transport's auto-resolved
+/// profile (e.g. BLE name/service detection), falling back to the configured default.
+fn select_connection_profile(
+    explicit: Option<&PrinterProfile>,
+    fallback: &PrinterProfile,
+    resolved: Option<&PrinterProfile>,
+) -> PrinterProfile {
+    if let Some(profile) = explicit {
+        return profile.clone();
+    }
+    if let Some(profile) = resolved {
+        return profile.clone();
+    }
+    fallback.clone()
+}
+
 impl PrinterService {
     pub fn new(config: Config, config_path: Option<PathBuf>, queue_path: Option<PathBuf>) -> Self {
         let retain = config.retain_content;
@@ -266,7 +284,7 @@ impl PrinterService {
         let mut device = None;
         let mut connected = false;
         if config.emulator {
-            if let Ok(info) = futures::executor::block_on(transport.connect(None, &profile)) {
+            if let Ok(info) = futures::executor::block_on(transport.connect(None, &profile, false)) {
                 device = Some(info);
                 connected = true;
             }
@@ -296,12 +314,18 @@ impl PrinterService {
             prepared: Mutex::new(HashMap::new()),
             worker_started: AtomicBool::new(false),
             notify: Notify::new(),
+            forced_profile: RwLock::new(None),
         });
         PrinterService { inner }
     }
 
     pub fn from_config(config: Config) -> Self {
         Self::new(config, None, None)
+    }
+
+    /// Pin the profile used for connections that do not specify one explicitly (CLI `--profile`).
+    pub fn set_forced_profile(&self, profile: Option<String>) {
+        *self.inner.forced_profile.write() = profile.filter(|p| !p.trim().is_empty());
     }
 
     pub fn config(&self) -> Config {
@@ -481,29 +505,29 @@ impl PrinterService {
         profile_id: Option<&str>,
     ) -> Result<DeviceInfo, ServiceError> {
         let config = self.config();
-        let profile = match profile_id {
+        let forced = self.inner.forced_profile.read().clone();
+        let explicit_id = profile_id.map(|s| s.to_string()).or(forced);
+        let fallback_profile = match explicit_id.as_deref() {
             Some(id) => get_profile(id).map_err(ServiceError::InvalidInput)?,
-            None => {
-                if let Some(sel) = selector {
-                    if sel.to_lowercase() == "emulator" || config.emulator {
-                        default_profile_for(&config)
-                    } else {
-                        default_profile_for(&config)
-                    }
-                } else {
-                    default_profile_for(&config)
-                }
-            }
+            None => default_profile_for(&config),
         };
+        let auto_resolve = explicit_id.is_none();
+        let explicit_profile = explicit_id.as_ref().map(|_| fallback_profile.clone());
         let mut transport = self.inner.transport.lock().await;
         let info = transport
-            .connect(selector, &profile)
+            .connect(selector, &fallback_profile, auto_resolve)
             .await
             .map_err(|e| {
                 let mut cached = self.inner.cached.write();
                 cached.last_error = Some(e.clone());
                 ServiceError::Transport(e)
             })?;
+        let resolved_profile = transport.active_profile();
+        let profile = select_connection_profile(
+            explicit_profile.as_ref(),
+            &fallback_profile,
+            resolved_profile.as_ref(),
+        );
         {
             let mut cached = self.inner.cached.write();
             cached.connected = true;
@@ -1226,6 +1250,37 @@ impl PrinterService {
             }
             tokio::time::sleep(Duration::from_millis(20)).await;
         }
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn connection_profile_precedence() {
+        let explicit = get_profile("gt01").unwrap();
+        let fallback = get_profile("c9-mxw01").unwrap();
+        let resolved = get_profile("generic-cat").unwrap();
+        assert_eq!(
+            select_connection_profile(Some(&explicit), &fallback, Some(&resolved)).id,
+            "gt01"
+        );
+        assert_eq!(
+            select_connection_profile(None, &fallback, Some(&resolved)).id,
+            "generic-cat"
+        );
+        assert_eq!(select_connection_profile(None, &fallback, None).id, "c9-mxw01");
+    }
+
+    #[tokio::test]
+    async fn forced_profile_applies_to_connections_without_explicit_profile() {
+        let mut config = Config::default();
+        config.emulator = true;
+        let service = PrinterService::new(config, None, None);
+        service.set_forced_profile(Some("gt01".into()));
+        service.connect(None).await.unwrap();
+        assert_eq!(service.active_profile().id, "gt01");
     }
 }
 

@@ -68,7 +68,7 @@ Auth is required for all `/v1/*` routes.
 
 | Method | Path | Body | Response |
 | --- | --- | --- | --- |
-| GET | `/v1/devices` | — | `{ devices: [DeviceInfo] }` (BLE scan + emulator pseudo-device) |
+| GET | `/v1/devices?timeout_ms=6000` | — | `{ devices: [DeviceInfo] }` (BLE scan + emulator pseudo-device; `timeout_ms` optional, 500–15000, default 6000) |
 | GET | `/v1/printer/status` | — | `{ connected, simulated, device_name, profile_id, protocol, status, queue_length, active_job, bytes_transmitted, recent_jobs, paused, transport }` |
 | GET | `/v1/printer/info` | — | `{ device_name, profile, protocol, firmware, capabilities, simulated, connected, notes }` |
 | POST | `/v1/printer/connect` | `{ device?, profile?, emulator? }` | `{ connected: true, device }` |

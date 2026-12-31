@@ -373,7 +373,7 @@ export function PrinterProvider({ children }: { children: React.ReactNode }) {
       const message = error instanceof Error ? error.message : String(error);
       if (/timed out/i.test(message)) {
         toast(
-          "Bluetooth scan did not start. Allow Bluetooth for OpenPrint Studio in System Settings → Privacy & Security → Bluetooth, then press Scan nearby again.",
+          "Bluetooth scan did not start. Allow Bluetooth access (macOS: System Settings → Privacy & Security → Bluetooth; Windows: Settings → Bluetooth & devices), keep the printer awake, then press Scan nearby again.",
           "error",
         );
       } else {
@@ -410,10 +410,11 @@ export function PrinterProvider({ children }: { children: React.ReactNode }) {
     try {
       await slot.client.connect(profileRef.current, null);
       const device = slot.client.getState().device;
-      if (device?.name) {
+      if (device?.name && !profileTouchedRef.current) {
         const suggested = resolveProfile({ name: device.name });
-        if (suggested.id !== "generic-cat" && suggested.id !== profileRef.current.id) {
+        if (suggested.id !== profileRef.current.id) {
           slot.client.setProfile(suggested);
+          profileRef.current = suggested;
           setProfile(suggested);
           toast(`Device "${device.name}" matched profile ${suggested.name}; applied automatically.`, "info");
         }

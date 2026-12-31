@@ -31,7 +31,9 @@ app bundles the daemon and does all of this from **Devices → Local daemon → 
 
 The first scan or connection on macOS triggers a Bluetooth permission prompt. Allow it for
 **OpenPrint Studio**. If the prompt was dismissed, enable it in **System Settings → Privacy &
-Security → Bluetooth**. On Windows, allow Bluetooth access for the app if Windows asks.
+Security → Bluetooth**. On Windows, turn Bluetooth on and allow Bluetooth access for the app; if the
+printer does not appear or connect, pair it in **Settings → Bluetooth & devices → Add device →
+Bluetooth**. Scans wait a few seconds so slower Windows discovery can find the printer.
 
 ### Web app + manually started daemon
 
@@ -67,6 +69,9 @@ writes, no RLE). If the connection fails:
 - Some machines need a second attempt right after power-on; press **Connect** again.
 - On macOS, remove any stale Bluetooth pairing for the same printer in System Settings →
   Bluetooth.
+- On Windows, pair the printer in Settings → Bluetooth & devices → Add device → Bluetooth, and
+  keep it awake; Windows often fails the first GATT connection after a scan and OpenPrint retries
+  automatically.
 
 If the printer's name is not recognized, select the right model in **Printer profile**:
 

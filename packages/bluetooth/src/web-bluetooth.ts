@@ -18,7 +18,7 @@ import {
 } from "./transport";
 
 /** Minimal structural typings for Web Bluetooth so the package compiles without DOM lib extensions. */
-interface BtCharacteristic extends EventTarget {
+export interface BtCharacteristic extends EventTarget {
   uuid: string;
   properties?: { write?: boolean; writeWithoutResponse?: boolean; notify?: boolean; indicate?: boolean; read?: boolean };
   value?: DataView;
@@ -54,6 +54,31 @@ interface BtNavigator {
 function bluetoothApi(): BtNavigator["bluetooth"] | undefined {
   if (typeof navigator === "undefined") return undefined;
   return (navigator as unknown as BtNavigator).bluetooth;
+}
+
+/**
+ * Pick the write mode the characteristic actually supports. Chrome implements both
+ * writeValueWithResponse and writeValueWithoutResponse on every BluetoothRemoteGATTCharacteristic,
+ * but rejects the call the characteristic does not advertise, so properties must drive the choice.
+ */
+export async function writeToCharacteristic(char: BtCharacteristic, data: Uint8Array): Promise<void> {
+  const canWithoutResponse = char.properties
+    ? Boolean(char.properties.writeWithoutResponse)
+    : Boolean(char.writeValueWithoutResponse);
+  const canWithResponse = char.properties ? Boolean(char.properties.write) : Boolean(char.writeValueWithResponse);
+  if (canWithoutResponse && char.writeValueWithoutResponse) {
+    await char.writeValueWithoutResponse(data);
+    return;
+  }
+  if (canWithResponse && char.writeValueWithResponse) {
+    await char.writeValueWithResponse(data);
+    return;
+  }
+  if (char.writeValue) {
+    await char.writeValue(data);
+    return;
+  }
+  throw new Error(`Characteristic ${char.uuid} is not writable`);
 }
 
 export interface WebBluetoothSupport {
@@ -322,15 +347,7 @@ export class WebBluetoothTransport implements PrinterTransport {
     const char = channel === "data" && this.dataChar ? this.dataChar : this.writeChar;
     this.log({ direction: "tx", channel, data: data.slice(), message: `${channel} write`, timestamp: Date.now() });
     try {
-      if (char.writeValueWithoutResponse) {
-        await char.writeValueWithoutResponse(data);
-      } else if (char.writeValueWithResponse) {
-        await char.writeValueWithResponse(data);
-      } else if (char.writeValue) {
-        await char.writeValue(data);
-      } else {
-        throw new Error(`Characteristic ${char.uuid} is not writable`);
-      }
+      await writeToCharacteristic(char, data);
     } catch (error) {
       const message = error instanceof Error ? error.message : String(error);
       this.log({ direction: "error", channel, message: `write failed: ${message}`, timestamp: Date.now() });
@@ -342,12 +359,11 @@ export class WebBluetoothTransport implements PrinterTransport {
     if (!this.connected) throw new TransportError("Printer is not connected", "not-connected");
     const char = this.knownDescriptors.get(characteristicUuid.toLowerCase());
     if (!char) throw new TransportError(`Characteristic ${characteristicUuid} not found`, "unknown-characteristic");
-    if (!char.properties?.write && !char.properties?.writeWithoutResponse) {
+    const props = char.properties;
+    if (props && !props.write && !props.writeWithoutResponse) {
       throw new TransportError(`Characteristic ${characteristicUuid} is not writable`, "not-writable");
     }
-    if (char.writeValueWithoutResponse) await char.writeValueWithoutResponse(data);
-    else if (char.writeValueWithResponse) await char.writeValueWithResponse(data);
-    else await char.writeValue?.(data);
+    await writeToCharacteristic(char, data);
     this.log({ direction: "tx", data: data.slice(), message: `raw write ${char.uuid}`, timestamp: Date.now() });
   }
 

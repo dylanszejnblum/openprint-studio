@@ -20,7 +20,7 @@ Global flags may be passed before or after the subcommand.
 
 ### Device commands
 
-- `openprint scan [--timeout-ms 2000]` — scan BLE printers and include the emulator pseudo-device.
+- `openprint scan [--timeout-ms 6000]` — scan BLE printers and include the emulator pseudo-device (default 6 s; Windows discovery is slower than CoreBluetooth).
 - `openprint connect [--device <selector>]` — connect by device id/name. Non-emulator selector is
   persisted to `config.device_name`.
 - `openprint disconnect`
