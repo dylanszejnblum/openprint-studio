@@ -410,10 +410,11 @@ export function PrinterProvider({ children }: { children: React.ReactNode }) {
     try {
       await slot.client.connect(profileRef.current, null);
       const device = slot.client.getState().device;
-      if (device?.name) {
+      if (device?.name && !profileTouchedRef.current) {
         const suggested = resolveProfile({ name: device.name });
-        if (suggested.id !== "generic-cat" && suggested.id !== profileRef.current.id) {
+        if (suggested.id !== profileRef.current.id) {
           slot.client.setProfile(suggested);
+          profileRef.current = suggested;
           setProfile(suggested);
           toast(`Device "${device.name}" matched profile ${suggested.name}; applied automatically.`, "info");
         }
