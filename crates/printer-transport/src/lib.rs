@@ -37,12 +37,25 @@ pub trait Transport: Send + Sync {
     fn kind(&self) -> &'static str;
     fn is_connected(&self) -> bool;
     async fn scan(&self, timeout_ms: u64) -> TransportResult<Vec<DeviceInfo>>;
-    async fn connect(&mut self, selector: Option<&str>, profile: &PrinterProfile) -> TransportResult<DeviceInfo>;
+    /// Connect to a device. When `auto_resolve` is true, transports that can inspect the
+    /// connected device (BLE advertised name / GATT services) resolve the printer profile
+    /// themselves; otherwise `profile` is used verbatim.
+    async fn connect(
+        &mut self,
+        selector: Option<&str>,
+        profile: &PrinterProfile,
+        auto_resolve: bool,
+    ) -> TransportResult<DeviceInfo>;
     async fn disconnect(&mut self) -> TransportResult<()>;
     async fn write(&mut self, channel: Channel, data: &[u8]) -> TransportResult<()>;
     fn subscribe(&self) -> broadcast::Receiver<Notification>;
     fn supports_notifications(&self) -> bool;
     fn device_info(&self) -> Option<DeviceInfo>;
+    /// Profile actually selected during the last connect (e.g. BLE auto-resolution from the
+    /// advertised device name). `None` means the caller's profile is authoritative.
+    fn active_profile(&self) -> Option<PrinterProfile> {
+        None
+    }
 
     async fn read_notification(&mut self, timeout_ms: u64) -> TransportResult<Option<Notification>> {
         let mut rx = self.subscribe();

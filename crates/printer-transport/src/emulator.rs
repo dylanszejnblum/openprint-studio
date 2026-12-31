@@ -398,7 +398,12 @@ impl Transport for EmulatorTransport {
         }])
     }
 
-    async fn connect(&mut self, _selector: Option<&str>, profile: &PrinterProfile) -> TransportResult<DeviceInfo> {
+    async fn connect(
+        &mut self,
+        _selector: Option<&str>,
+        profile: &PrinterProfile,
+        _auto_resolve: bool,
+    ) -> TransportResult<DeviceInfo> {
         self.profile = Some(profile.clone());
         self.connected = true;
         let mut st = self.state.lock();
