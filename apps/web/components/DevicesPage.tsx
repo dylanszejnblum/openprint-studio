@@ -306,6 +306,10 @@ export function DevicesPage() {
                       connection at a time.
                     </li>
                     <li>Keep it within about 1 m of this computer.</li>
+                    <li>
+                      Windows: turn Bluetooth on and, if the printer does not appear or connect, pair it in Settings →
+                      Bluetooth &amp; devices → Add device → Bluetooth.
+                    </li>
                   </ul>
                 </div>
 
@@ -336,8 +340,8 @@ export function DevicesPage() {
                     </p>
                   ) : realDaemonDevices.length === 0 ? (
                     <p className="text-[11.5px] leading-5 text-muted">
-                      Press <span className="font-medium text-fg">Scan nearby</span> for a 2-second BLE scan. Nearby
-                      printers appear here with signal strength and a suggested profile.
+                      Press <span className="font-medium text-fg">Scan nearby</span> to scan for nearby BLE printers
+                      (takes up to ~8 seconds). Printers appear here with signal strength and a suggested profile.
                     </p>
                   ) : (
                     <div className="space-y-1.5">
@@ -430,8 +434,9 @@ export function DevicesPage() {
                     ) : null}
                   </div>
                   <p className="text-[11px] leading-4 text-muted">
-                    Approve the Bluetooth permission prompt the first time. If the device list is empty, power-cycle the
-                    printer and scan again.
+                    Approve the Bluetooth permission prompt the first time. On Windows, allow Bluetooth access and pair
+                    the printer in Settings → Bluetooth &amp; devices if connection fails. If the device list is empty,
+                    power-cycle the printer and scan again.
                   </p>
                 </div>
 

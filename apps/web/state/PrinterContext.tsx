@@ -373,7 +373,7 @@ export function PrinterProvider({ children }: { children: React.ReactNode }) {
       const message = error instanceof Error ? error.message : String(error);
       if (/timed out/i.test(message)) {
         toast(
-          "Bluetooth scan did not start. Allow Bluetooth for OpenPrint Studio in System Settings → Privacy & Security → Bluetooth, then press Scan nearby again.",
+          "Bluetooth scan did not start. Allow Bluetooth access (macOS: System Settings → Privacy & Security → Bluetooth; Windows: Settings → Bluetooth & devices), keep the printer awake, then press Scan nearby again.",
           "error",
         );
       } else {

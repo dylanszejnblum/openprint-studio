@@ -28,7 +28,8 @@ OpenPrint Studio (Tauri shell)
   printers, connects with `POST /v1/printer/connect` using the selected device and prints a test page.
 - **CORS / permissions.** The daemon allows `tauri://localhost` and `http(s)://tauri.localhost` in
   addition to localhost origins. macOS `Info.plist` adds `NSBluetoothAlwaysUsageDescription` and
-  local networking permission. Linux requires BlueZ; Windows uses WinRT Bluetooth LE.
+  local networking permission. Linux requires BlueZ; Windows uses WinRT Bluetooth LE and may need
+  the printer paired in **Settings → Bluetooth & devices** before notifications work reliably.
 
 ## Local development
 

@@ -19,6 +19,17 @@
   family) or `--profile c9-mxw01` (22 21 MXW01 family). Physical hardware support is unverified in
   this build; diagnostics records recent packets to help confirm the family.
 - Expect disconnects between jobs on units that sleep after idle.
+- Scans wait up to 8 seconds for the selected printer when connecting (Windows BLE discovery is
+  slower than CoreBluetooth). Keep the printer awake during the scan.
+- **Windows Bluetooth**: open **Settings → Bluetooth & devices**, make sure Bluetooth is on, and
+  pair the printer (**Add device → Bluetooth**) if it does not appear or connect. Windows can fail
+  the first GATT connection after a scan; OpenPrint retries automatically. Make sure the printer is
+  not connected to a phone app and is awake (most units sleep after idle). If the printer still
+  fails, check **Settings → Privacy & security → Bluetooth** and allow desktop apps to use
+  Bluetooth, then retry.
+- **Windows** writes use write-with-response when the characteristic does not advertise
+  write-without-response, and OpenPrint retries GATT service discovery before reporting a missing
+  characteristic.
 
 ## PDF errors
 

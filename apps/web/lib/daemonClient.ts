@@ -309,11 +309,19 @@ export class DaemonBackend {
     }
   }
 
-  /** Scan nearby BLE peripherals through the daemon (`GET /v1/devices`, ~2 s). */
-  async scanDevices(): Promise<DaemonDevice[]> {
-    const result = await this.request<{ devices?: DaemonDevice[] }>("/v1/devices", undefined, 15_000);
+  /** Scan nearby BLE peripherals through the daemon (`GET /v1/devices?timeout_ms=...`). */
+  async scanDevices(timeoutMs = 8000): Promise<DaemonDevice[]> {
+    const scanMs = Math.min(Math.max(Math.round(timeoutMs), 500), 15_000);
+    const result = await this.request<{ devices?: DaemonDevice[] }>(
+      `/v1/devices?timeout_ms=${scanMs}`,
+      undefined,
+      scanMs + 12_000,
+    );
     const devices = Array.isArray(result?.devices) ? result.devices : [];
-    this.log({ direction: "info", message: `Daemon scan found ${devices.length} device(s)` });
+    this.log({
+      direction: "info",
+      message: `Daemon scan (${Math.round(scanMs / 1000)}s) found ${devices.length} device(s)`,
+    });
     return devices;
   }
 
@@ -322,7 +330,7 @@ export class DaemonBackend {
    * When `profile` is omitted, the daemon's own configured profile is adopted (for SC03h that is
    * `generic-cat`); pass a profile only when the user explicitly chose one in the UI.
    */
-  async connectDaemon(profile?: PrinterProfile, selector?: string | null, attempts = 2): Promise<void> {
+  async connectDaemon(profile?: PrinterProfile, selector?: string | null, attempts = 3): Promise<void> {
     const chosenSelector = selector?.trim() ? selector.trim() : null;
     if (chosenSelector) this.lastSelector = chosenSelector;
     if (profile) this.explicitProfile = profile;
@@ -364,7 +372,7 @@ export class DaemonBackend {
         await this.request<{ connected: boolean; device?: unknown }>(
           "/v1/printer/connect",
           { method: "POST", body: JSON.stringify(body) },
-          30_000,
+          60_000,
         );
         try {
           const info = await this.request<DaemonInfoPayload>("/v1/printer/info");
